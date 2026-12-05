@@ -64,6 +64,9 @@ def load_settings() -> dict:
             _deep_update(s, json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
         except Exception:  # defekte Datei -> Standardwerte, Fehler wird in UI sichtbar über Datenquellen
             pass
+    mail = os.environ.get("SEC_CONTACT_EMAIL", "").strip()  # z. B. als Streamlit-Secret; nicht im Code/Repo speichern
+    if "@" in mail and "." in mail:
+        s["sec_user_agent"] = f"InvestmentTerminal/1.0 (Recherche; Kontakt: {mail})"
     return s
 
 
