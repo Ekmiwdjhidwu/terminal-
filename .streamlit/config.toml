@@ -7,8 +7,6 @@ textColor = "#E4ECFA"
 font = "sans serif"
 
 [server]
-headless = false
-runOnSave = false
 maxUploadSize = 50
 
 [browser]
