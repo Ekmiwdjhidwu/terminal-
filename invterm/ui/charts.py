@@ -52,7 +52,7 @@ def drawdown_chart(series: dict[str, pd.Series], title: str = "Drawdown", height
         dd = R.drawdown_series(s)
         f.add_trace(go.Scatter(x=dd.index, y=dd * 100, name=n, fill="tozeroy" if len(series) == 1 else None, mode="lines",
                                line=dict(width=1, color=T.RED if len(series) == 1 else T.PALETTE[i % 10]),
-                               fillcolor="rgba(181,101,95,0.25)", hovertemplate="%{y:.1f} %"))
+                               fillcolor="rgba(240,97,109,0.25)", hovertemplate="%{y:.1f} %"))
     f.update_yaxes(title="%", ticksuffix=" %")
     return f
 
@@ -104,7 +104,7 @@ def monthly_heatmap(mr: pd.Series, height: int = 420) -> go.Figure:
     p.columns = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"][: len(p.columns)] if len(p.columns) == 12 else p.columns
     zmax = float(np.nanpercentile(np.abs(p.values), 95)) or 1
     f = _fig("Monatsrenditen (%)", height, hovermode="closest")
-    f.add_trace(go.Heatmap(z=p.values, x=list(p.columns), y=p.index.astype(str), colorscale=[[0, T.RED], [0.5, "#181818"], [1, T.GREEN]],
+    f.add_trace(go.Heatmap(z=p.values, x=list(p.columns), y=p.index.astype(str), colorscale=[[0, T.RED], [0.5, T.SEC], [1, T.GREEN]],
                            zmin=-zmax, zmax=zmax, hovertemplate="%{y} %{x}: %{z:.1f} %<extra></extra>", colorbar=dict(ticksuffix=" %")))
     f.update_yaxes(autorange="reversed")
     return f
@@ -118,12 +118,12 @@ def fan_chart(res: mc.MCResult, amount: float, ccy: str, title: str = "Vermögen
     x = b.index
     for lo, hi, a in [("P1", "P99", .08), ("P5", "P95", .12), ("P10", "P90", .16), ("P25", "P75", .25)]:
         f.add_trace(go.Scatter(x=x, y=b[hi], line=dict(width=0), showlegend=False, hoverinfo="skip"))
-        f.add_trace(go.Scatter(x=x, y=b[lo], line=dict(width=0), fill="tonexty", fillcolor=f"rgba(201,169,110,{a})",
+        f.add_trace(go.Scatter(x=x, y=b[lo], line=dict(width=0), fill="tonexty", fillcolor=f"rgba(242,177,52,{a})",
                                name=f"{lo[1:]}.–{hi[1:]}. Perzentil", hoverinfo="skip"))
     if show_paths:
         t = np.arange(res.months + 1) / 12
         for k in range(min(show_paths, res.sample_paths.shape[0])):
-            f.add_trace(go.Scatter(x=t, y=res.sample_paths[k] * amount, mode="lines", line=dict(width=.5, color="rgba(230,227,220,0.18)"),
+            f.add_trace(go.Scatter(x=t, y=res.sample_paths[k] * amount, mode="lines", line=dict(width=.5, color="rgba(228,236,250,0.18)"),
                                    showlegend=(k == 0), name="Einzelne Pfade", hoverinfo="skip"))
     f.add_trace(go.Scatter(x=x, y=b["P50"], name="Median", line=dict(width=2.2, color=T.GOLD), hovertemplate="%{y:,.0f}"))
     f.add_hline(y=amount, line=dict(color="#666", dash="dash", width=1), annotation_text="Einsatz", annotation_font_color=T.GREY)
@@ -172,7 +172,7 @@ def heat_table(piv: pd.DataFrame, title: str, fmt: str = ",.0f", height: int = 3
     f = _fig(title, height, hovermode="closest")
     z = piv.values
     f.add_trace(go.Heatmap(z=np.log(np.clip(z, 1e-9, None)), x=list(piv.columns), y=[f"{i} J." for i in piv.index], text=z, texttemplate="%{text:" + fmt + "}",
-                           colorscale=[[0, "#3a2321"], [0.5, "#181818"], [1, "#27382b"]], showscale=False,
+                           colorscale=[[0, "#3a2321"], [0.5, T.SEC], [1, "#27382b"]], showscale=False,
                            hovertemplate="%{y} / %{x}: %{text:" + fmt + "}<extra></extra>"))
     f.update_yaxes(autorange="reversed")
     return f
@@ -201,14 +201,14 @@ def bar_h(s: pd.Series, title: str, height: int = 340, suffix: str = " %", scale
 def corr_heat(c: pd.DataFrame, height: int = 420) -> go.Figure:
     f = _fig("Korrelationsmatrix (Tagesrenditen)", height, hovermode="closest")
     f.add_trace(go.Heatmap(z=c.values, x=list(c.columns), y=list(c.index), zmin=-1, zmax=1, text=np.round(c.values, 2), texttemplate="%{text}",
-                           colorscale=[[0, T.RED], [0.5, "#181818"], [1, T.GOLD]], hovertemplate="%{y} / %{x}: %{z:.2f}<extra></extra>"))
+                           colorscale=[[0, T.RED], [0.5, T.SEC], [1, T.GOLD]], hovertemplate="%{y} / %{x}: %{z:.2f}<extra></extra>"))
     f.update_yaxes(autorange="reversed")
     return f
 
 
 def frontier(df: pd.DataFrame, marks: dict[str, tuple[float, float]], height: int = 440) -> go.Figure:
     f = _fig("Risiko/Rendite zufälliger Gewichtungen vs. Ihre Portfolios (historische Schätzer)", height, hovermode="closest")
-    f.add_trace(go.Scattergl(x=df["Volatilität"] * 100, y=df["Rendite"] * 100, mode="markers", marker=dict(size=4, color=df["Sharpe"], colorscale=[[0, "#2a2a2a"], [1, T.GOLD]],
+    f.add_trace(go.Scattergl(x=df["Volatilität"] * 100, y=df["Rendite"] * 100, mode="markers", marker=dict(size=4, color=df["Sharpe"], colorscale=[[0, T.LINE], [1, T.GOLD]],
                              showscale=True, colorbar=dict(title="Sharpe")), name="Zufällige Portfolios", hoverinfo="skip"))
     for i, (n, (v, r)) in enumerate(marks.items()):
         f.add_trace(go.Scatter(x=[v * 100], y=[r * 100], mode="markers+text", text=[n], textposition="top center", name=n,
@@ -223,7 +223,7 @@ def football_field(rows: list[tuple[str, float, float, float]], price: float, cc
     """rows: (Methode, Low, Mid, High)"""
     f = _fig("Bewertungsspannen je Methode vs. aktueller Kurs", height, hovermode="closest")
     for i, (n, lo, mid, hi) in enumerate(rows):
-        f.add_trace(go.Bar(y=[n], x=[hi - lo], base=[lo], orientation="h", marker_color="rgba(201,169,110,0.45)", showlegend=False,
+        f.add_trace(go.Bar(y=[n], x=[hi - lo], base=[lo], orientation="h", marker_color="rgba(242,177,52,0.45)", showlegend=False,
                            hovertemplate=f"{n}: {lo:,.2f} – {hi:,.2f}<extra></extra>"))
         f.add_trace(go.Scatter(y=[n], x=[mid], mode="markers", marker=dict(color=T.GOLD, size=10, symbol="diamond"), showlegend=False,
                                hovertemplate=f"Mitte: {mid:,.2f}<extra></extra>"))
@@ -237,7 +237,7 @@ def sensitivity_heat(grid: pd.DataFrame, price: float, height: int = 360) -> go.
     f = _fig("Sensitivität: Wert je Aktie (WACC × ewiges Wachstum)", height, hovermode="closest")
     z = grid.values.astype(float)
     f.add_trace(go.Heatmap(z=(z / price - 1) * 100, x=list(grid.columns), y=list(grid.index), text=z, texttemplate="%{text:.1f}",
-                           colorscale=[[0, T.RED], [0.5, "#181818"], [1, T.GREEN]], zmid=0, colorbar=dict(title="vs. Kurs %", ticksuffix=" %"),
+                           colorscale=[[0, T.RED], [0.5, T.SEC], [1, T.GREEN]], zmid=0, colorbar=dict(title="vs. Kurs %", ticksuffix=" %"),
                            hovertemplate="WACC %{y}, g %{x}: %{text:.2f}<extra></extra>"))
     f.update_xaxes(title="Ewiges Wachstum")
     f.update_yaxes(title="WACC", autorange="reversed")
@@ -282,10 +282,30 @@ def wealth_calc(bands: pd.DataFrame, ccy: str, log: bool = False, height: int = 
     x = bands.index
     for lo, hi, a in [("P5", "P95", .13), ("P25", "P75", .26)]:
         f.add_trace(go.Scatter(x=x, y=bands[hi], line=dict(width=0), showlegend=False, hoverinfo="skip"))
-        f.add_trace(go.Scatter(x=x, y=bands[lo], line=dict(width=0), fill="tonexty", fillcolor=f"rgba(201,169,110,{a})", name=f"{lo[1:]}.–{hi[1:]}. Pz.", hoverinfo="skip"))
+        f.add_trace(go.Scatter(x=x, y=bands[lo], line=dict(width=0), fill="tonexty", fillcolor=f"rgba(242,177,52,{a})", name=f"{lo[1:]}.–{hi[1:]}. Pz.", hoverinfo="skip"))
     f.add_trace(go.Scatter(x=x, y=bands["P50"], name="Median", line=dict(color=T.GOLD, width=2.2), hovertemplate="%{y:,.0f}"))
     f.add_trace(go.Scatter(x=x, y=bands["Deterministisch"], name="Deterministisch", line=dict(color=T.PALETTE[1], width=1.4, dash="dot"), hovertemplate="%{y:,.0f}"))
     f.add_trace(go.Scatter(x=x, y=bands["Eingezahlt"], name="Eingezahltes Kapital", line=dict(color=T.GREY, width=1.4, dash="dash"), hovertemplate="%{y:,.0f}"))
     f.update_yaxes(type="log" if log else "linear", title=ccy, tickformat=",")
     f.update_xaxes(title="Jahre")
+    return f
+
+
+def period_bars(tab: pd.DataFrame, height: int = 260) -> go.Figure:
+    """Balken der Rendite p.a. je Zeitraum (Zeiträume ab 1 Jahr; kürzere sind nicht annualisierbar/vergleichbar)."""
+    t = tab.dropna(subset=["p.a."])
+    f = _fig("", height, hovermode="closest", margin=dict(l=40, r=10, t=10, b=60))
+    f.add_trace(go.Bar(x=[z.split(" (")[0].replace("Gesamte Historie", "Gesamt") for z in t["Zeitraum"]], y=t["p.a."] * 100,
+                       marker_color=[T.GOLD if v >= 0 else T.RED for v in t["p.a."]], hovertemplate="%{x}: %{y:.1f} % p.a.<extra></extra>"))
+    f.update_yaxes(ticksuffix=" %")
+    return f
+
+
+def donut(value: float, label: str, height: int = 260, color: str = None) -> go.Figure:
+    """Ringanzeige für einen Anteil 0..1 (z. B. Anteil positiver Monate)."""
+    v = float(np.clip(value, 0, 1)) * 100
+    f = _fig("", height, hovermode="closest", margin=dict(l=10, r=10, t=10, b=10), showlegend=False)
+    f.add_trace(go.Pie(values=[v, 100 - v], hole=.72, sort=False, direction="clockwise", textinfo="none", hoverinfo="skip",
+                       marker=dict(colors=[color or T.CYAN, T.SEC], line=dict(color=T.CARD, width=2))))
+    f.add_annotation(text=f"<b>{v:.0f} %</b><br><span style='font-size:11px;color:{T.GREY}'>{label}</span>", showarrow=False, font=dict(size=24, color=T.TEXT))
     return f

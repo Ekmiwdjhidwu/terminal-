@@ -22,7 +22,7 @@ from .analysis import chf, pct
 from .analytics import montecarlo as mc
 from .analytics import returns as R
 
-GOLD, BG, CARD, GREY = "#C9A96E", "#050505", "#111111", "#8A8A8A"
+GOLD, BG, CARD, GREY = "#F2B134", "#050B18", "#0B1630", "#8A8A8A"
 DISCLAIMER = ("Dieser Bericht ist eine datenbasierte Analyse und enthält mathematische Simulationen. Er ist keine Anlageberatung, "
               "keine Prognose und keine Aufforderung zum Kauf oder Verkauf. Historische Daten sind kein verlässlicher Indikator für künftige "
               "Entwicklungen. Simulationen beruhen auf Modellannahmen und können reale Marktereignisse unterschätzen.")
@@ -30,8 +30,8 @@ DISCLAIMER = ("Dieser Bericht ist eine datenbasierte Analyse und enthält mathem
 
 # ----------------------------------------------------------------------------- Charts (matplotlib)
 def _style(ax):
-    ax.set_facecolor("#111111")
-    ax.figure.set_facecolor("#111111")
+    ax.set_facecolor("#0B1630")
+    ax.figure.set_facecolor("#0B1630")
     for sp in ax.spines.values():
         sp.set_color("#333333")
     ax.tick_params(colors="#BBBBBB", labelsize=7)
@@ -57,7 +57,7 @@ def chart_price(d: dict) -> io.BytesIO:
     ax.plot(px.index, px / px.iloc[0] * 100, color="#7C8DA6", lw=0.8, label="Kurs ohne Dividenden")
     ax.set_yscale("log")
     ax.set_title("Wertentwicklung (Start = 100, log)", fontsize=9)
-    ax.legend(fontsize=7, facecolor="#181818", edgecolor="#333333", labelcolor="#CCCCCC")
+    ax.legend(fontsize=7, facecolor="#101E3D", edgecolor="#333333", labelcolor="#CCCCCC")
     _style(ax)
     return _png(fig)
 
@@ -85,7 +85,7 @@ def chart_fan(d: dict) -> io.BytesIO | None:
     ax.set_yscale("log")
     ax.set_title(f"Monte-Carlo ({mc.MODELS[d['mc_settings'].model]}, {res.n_sims:,} Läufe)", fontsize=9)
     ax.set_xlabel("Jahre", fontsize=7)
-    ax.legend(fontsize=7, facecolor="#181818", edgecolor="#333333", labelcolor="#CCCCCC", loc="upper left")
+    ax.legend(fontsize=7, facecolor="#101E3D", edgecolor="#333333", labelcolor="#CCCCCC", loc="upper left")
     _style(ax)
     return _png(fig)
 
@@ -101,7 +101,7 @@ def chart_hist(d: dict) -> io.BytesIO | None:
     ax.axvline(d["amount"], color="#B5655F", lw=1, label="Einsatz")
     ax.axvline(np.median(w), color="#E6E3DC", lw=1, ls="--", label="Median")
     ax.set_title("Verteilung des Endvermögens", fontsize=9)
-    ax.legend(fontsize=7, facecolor="#181818", edgecolor="#333333", labelcolor="#CCCCCC")
+    ax.legend(fontsize=7, facecolor="#101E3D", edgecolor="#333333", labelcolor="#CCCCCC")
     _style(ax)
     return _png(fig)
 
@@ -398,7 +398,7 @@ def build_excel(d: dict) -> bytes:
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="xlsxwriter", datetime_format="yyyy-mm-dd") as xw:
         wb = xw.book
-        hdr = wb.add_format({"bold": True, "bg_color": "#222222", "font_color": "#C9A96E", "border": 1})
+        hdr = wb.add_format({"bold": True, "bg_color": "#222222", "font_color": "#F2B134", "border": 1})
         for name, df in fr.items():
             df = df.copy()
             for c in df.columns:

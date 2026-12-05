@@ -6,52 +6,59 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-BG, CARD, SEC = "#050505", "#111111", "#181818"
-TEXT, GREY, DIM = "#E6E3DC", "#8A8A8A", "#5E5E5E"
-GOLD, GREEN, RED = "#C9A96E", "#6FA37B", "#B5655F"
-PALETTE = [GOLD, "#7C8DA6", "#9AA88C", "#B58F7A", "#8C7BA6", "#6B9C9A", "#C4B58A", "#A0A0A0", "#B07C8F", "#7FA0C0"]
+BG, CARD, SEC, LINE = "#050B18", "#0B1630", "#101E3D", "#1B2E57"
+TEXT, GREY, DIM = "#E4ECFA", "#8CA0C4", "#5A6E94"
+GOLD, GREEN, RED, CYAN = "#F2B134", "#34D399", "#F0616D", "#38BDF8"   # GOLD = Bernstein-Akzent (Balken, Hauptlinie)
+GRID = "#14244A"
+PALETTE = [GOLD, CYAN, "#3B82F6", "#2DD4BF", "#A78BFA", "#F472B6", "#FB923C", "#94A3B8", "#84CC16", "#60A5FA"]
 FONT = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 
 CSS = f"""
 <style>
-:root {{ --gold:{GOLD}; --card:{CARD}; --sec:{SEC}; --grey:{GREY}; }}
+:root {{ --gold:{GOLD}; --card:{CARD}; --sec:{SEC}; --grey:{GREY}; --line:{LINE}; }}
 html, body, [class*="css"], .stApp {{ font-family:{FONT}; }}
-.stApp {{ background:{BG}; }}
-header[data-testid="stHeader"] {{ background:{BG}; border-bottom:1px solid #1d1d1d; }}
+.stApp {{ background:radial-gradient(1200px 600px at 85% -10%, #0F2552 0%, rgba(15,37,82,0) 60%), radial-gradient(900px 500px at -10% 110%, #0A2440 0%, rgba(10,36,64,0) 60%), {BG}; }}
+header[data-testid="stHeader"] {{ background:rgba(5,11,24,.85); backdrop-filter:blur(6px); border-bottom:1px solid {LINE}; }}
 [data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"], [data-testid="stDeployButton"], footer, #MainMenu {{ display:none !important; }}
 .block-container {{ padding-top:1.2rem; padding-bottom:3rem; max-width:1500px; }}
 h1,h2,h3,h4 {{ font-weight:500; letter-spacing:.01em; color:{TEXT}; }}
 h1 {{ font-size:1.55rem; margin-bottom:.2rem; }}
-h2 {{ font-size:1.15rem; color:{GOLD}; border-bottom:1px solid #222; padding-bottom:.3rem; margin-top:1.4rem; }}
+h2 {{ font-size:.95rem; color:{CYAN}; text-transform:uppercase; letter-spacing:.09em; font-weight:600; border:0; margin:.2rem 0 .6rem 0; padding:0; }}
 h3 {{ font-size:1.0rem; color:{TEXT}; }}
-[data-testid="stMetric"] {{ background:{CARD}; border:1px solid #1f1f1f; border-radius:3px; padding:.7rem .9rem; }}
-[data-testid="stMetricLabel"] p {{ color:{GREY}; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }}
-[data-testid="stMetricValue"] {{ font-size:1.25rem; font-variant-numeric:tabular-nums; }}
-.stTabs [data-baseweb="tab-list"] {{ gap:.2rem; border-bottom:1px solid #222; }}
+[data-testid="stMarkdownContainer"] h2 {{ font-size:.85rem !important; color:{CYAN}; text-transform:uppercase; letter-spacing:.09em; font-weight:600; padding:0 !important; margin:.1rem 0 .5rem 0 !important; }}
+/* Kacheln (Dashboard-Stil) */
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {{ }}
+div[data-testid="stVerticalBlockBorderWrapper"] {{ background:linear-gradient(160deg, {CARD} 0%, #0A1428 100%); border:1px solid {LINE} !important; border-radius:12px;
+  box-shadow:0 4px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(120,170,255,.06); }}
+[data-testid="stMetric"] {{ background:linear-gradient(160deg, {SEC} 0%, {CARD} 100%); border:1px solid {LINE}; border-top:2px solid {GOLD}; border-radius:10px; padding:.7rem .9rem;
+  box-shadow:0 2px 14px rgba(0,0,0,.3); }}
+[data-testid="stMetricLabel"] p {{ color:{GREY}; font-size:.7rem; text-transform:uppercase; letter-spacing:.07em; }}
+[data-testid="stMetricValue"] {{ font-size:1.3rem; font-weight:600; font-variant-numeric:tabular-nums; }}
+.stTabs [data-baseweb="tab-list"] {{ gap:.2rem; border-bottom:1px solid {LINE}; }}
 .stTabs [data-baseweb="tab"] {{ background:transparent; color:{GREY}; padding:.4rem .9rem; }}
 .stTabs [aria-selected="true"] {{ color:{GOLD}; }}
-[data-testid="stDataFrame"] {{ border:1px solid #1f1f1f; }}
+[data-testid="stDataFrame"] {{ border:1px solid {LINE}; border-radius:8px; overflow:hidden; }}
 .stButton>button, .stDownloadButton>button, [data-testid="stFormSubmitButton"]>button {{
-  background:{SEC}; color:{TEXT}; border:1px solid #2a2a2a; border-radius:2px; }}
-.stButton>button:hover, .stDownloadButton>button:hover {{ border-color:{GOLD}; color:{GOLD}; }}
+  background:{SEC}; color:{TEXT}; border:1px solid {LINE}; border-radius:8px; }}
+.stButton>button:hover, .stDownloadButton>button:hover {{ border-color:{CYAN}; color:{CYAN}; }}
 .stButton>button[kind="primary"], [data-testid="stFormSubmitButton"]>button[kind="primaryFormSubmit"] {{
-  background:{GOLD}; color:#0a0a0a; border-color:{GOLD}; font-weight:600; }}
-input, textarea, [data-baseweb="select"]>div {{ background:{SEC} !important; border-color:#2a2a2a !important; }}
-.card {{ background:{CARD}; border:1px solid #1f1f1f; border-radius:3px; padding:1rem 1.2rem; margin-bottom:.8rem; }}
-.hero {{ padding:2.2rem 0 1rem 0; }}
-.hero h1 {{ font-size:2.1rem; font-weight:300; letter-spacing:.02em; }}
+  background:{GOLD}; color:#0a1020; border-color:{GOLD}; font-weight:600; }}
+input, textarea, [data-baseweb="select"]>div {{ background:{SEC} !important; border-color:{LINE} !important; border-radius:8px !important; }}
+.card {{ background:linear-gradient(160deg, {CARD} 0%, #0A1428 100%); border:1px solid {LINE}; border-radius:12px; padding:1rem 1.2rem; margin-bottom:.8rem; }}
+.hero {{ padding:1.6rem 0 .8rem 0; }}
+.hero h1 {{ font-size:2.0rem; font-weight:300; letter-spacing:.02em; }}
 .hero .sub {{ color:{GREY}; font-size:.95rem; margin-bottom:1.2rem; }}
-.instr {{ display:flex; gap:1.6rem; flex-wrap:wrap; align-items:baseline; background:{CARD}; border:1px solid #1f1f1f;
-  border-left:3px solid {GOLD}; padding:.7rem 1.1rem; margin-bottom:1rem; }}
-.instr .nm {{ font-size:1.1rem; color:{TEXT}; }}
-.instr .tk {{ color:{GOLD}; font-weight:600; letter-spacing:.04em; }}
+.instr {{ display:flex; gap:1.6rem; flex-wrap:wrap; align-items:baseline; background:linear-gradient(160deg, {CARD} 0%, #0A1428 100%); border:1px solid {LINE};
+  border-left:4px solid {GOLD}; border-radius:12px; padding:.8rem 1.2rem; margin-bottom:1rem; box-shadow:0 4px 24px rgba(0,0,0,.35); }}
+.instr .nm {{ font-size:1.15rem; color:{TEXT}; }}
+.instr .tk {{ color:{GOLD}; font-weight:700; letter-spacing:.04em; }}
 .instr .mt {{ color:{GREY}; font-size:.8rem; }}
 .pos {{ color:{GREEN}; }} .neg {{ color:{RED}; }}
-.badge {{ display:inline-block; padding:.05rem .5rem; border:1px solid #333; border-radius:2px; font-size:.72rem; color:{GREY}; margin-right:.3rem; }}
+.badge {{ display:inline-block; padding:.05rem .55rem; border:1px solid {LINE}; border-radius:999px; font-size:.72rem; color:{GREY}; margin-right:.3rem; }}
 .badge.ok {{ border-color:{GREEN}; color:{GREEN}; }} .badge.warn {{ border-color:{GOLD}; color:{GOLD}; }} .badge.bad {{ border-color:{RED}; color:{RED}; }}
 .note {{ color:{GREY}; font-size:.78rem; line-height:1.35; }}
-.disclaimer {{ color:{DIM}; font-size:.72rem; border-top:1px solid #1a1a1a; margin-top:2rem; padding-top:.6rem; }}
-.kv {{ display:grid; grid-template-columns:max-content 1fr; gap:.15rem 1.2rem; font-size:.85rem; }}
+.disclaimer {{ color:{DIM}; font-size:.72rem; border-top:1px solid {LINE}; margin-top:2rem; padding-top:.6rem; }}
+.kv {{ display:grid; grid-template-columns:max-content 1fr; gap:.25rem 1.2rem; font-size:.85rem; }}
 .kv span:nth-child(odd) {{ color:{GREY}; }}
 </style>
 """
@@ -64,12 +71,12 @@ def inject() -> None:
 def _template() -> go.layout.Template:
     t = go.layout.Template()
     t.layout = go.Layout(
-        paper_bgcolor=CARD, plot_bgcolor=CARD, font=dict(family=FONT, color=TEXT, size=12),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(family=FONT, color=TEXT, size=12),
         colorway=PALETTE, margin=dict(l=55, r=20, t=45, b=40),
-        xaxis=dict(gridcolor="#1e1e1e", zerolinecolor="#2a2a2a", linecolor="#2a2a2a", tickfont=dict(color=GREY)),
-        yaxis=dict(gridcolor="#1e1e1e", zerolinecolor="#2a2a2a", linecolor="#2a2a2a", tickfont=dict(color=GREY)),
+        xaxis=dict(gridcolor=GRID, zerolinecolor=LINE, linecolor=LINE, tickfont=dict(color=GREY)),
+        yaxis=dict(gridcolor=GRID, zerolinecolor=LINE, linecolor=LINE, tickfont=dict(color=GREY)),
         legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=GREY, size=11), orientation="h", y=-0.15),
-        title=dict(font=dict(size=13, color=TEXT), x=0.01), hoverlabel=dict(bgcolor=SEC, font_color=TEXT, bordercolor="#333"),
+        title=dict(font=dict(size=13, color=TEXT), x=0.01), hoverlabel=dict(bgcolor=SEC, font_color=TEXT, bordercolor=LINE),
         hovermode="x unified", modebar=dict(bgcolor="rgba(0,0,0,0)", color=GREY, activecolor=GOLD),
     )
     return t

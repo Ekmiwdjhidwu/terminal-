@@ -64,27 +64,22 @@ def render() -> None:
     cols[3].metric("CAGR gesamt", T.fmt_pct(h["cagr_gesamt"]), help=f"über {h['jahre']:.1f} Jahre")
     cols[4].metric("Volatilität p.a.", T.fmt_pct(h["vol"]))
     cols[5].metric("Max. Drawdown", T.fmt_pct(h["mdd"]["mdd"]))
-    # ------------------------------------------------------------------ Chart
-    per = st.pills("Zeitraum", ["1 J.", "3 J.", "5 J.", "10 J.", "15 J.", "20 J.", "Max"], default="10 J.", key="start_per", label_visibility="collapsed")
-    yrs = {"1 J.": 1, "3 J.": 3, "5 J.": 5, "10 J.": 10, "15 J.": 15, "20 J.": 20}.get(per)
-    ok, msg = R.completeness_for_period(ser.total, yrs)
-    t = R.period_slice(ser.total, yrs)
-    p_ = R.period_slice(ser.price, yrs)
-    fig = charts.price_chart({f"Gesamtrendite ({ser.currency})": t, "Kurs ohne Dividenden": p_}, f"{inst.symbol} – Wertentwicklung", log=False,
-                             dividends=ser.prices.df["Dividends"].loc[t.index[0]:], splits=ser.prices.df["Splits"].loc[t.index[0]:])
-    C.plot(fig, "start_price")
-    (st.caption if ok else st.warning)(("✓ " if ok else "⚠ ") + msg)
-    # ------------------------------------------------------------------ Snapshots
-    c1, c2 = st.columns([3, 2])
-    with c1:
-        st.markdown("## Renditen nach Zeitraum")
-        disp = tab.copy()
-        disp["Rendite"] = disp["Rendite"].map(lambda v: T.fmt_pct(v))
-        disp["p.a."] = disp["p.a."].map(lambda v: T.fmt_pct(v))
-        st.dataframe(disp, hide_index=True)
-    with c2:
+    # ------------------------------------------------------------------ Dashboard-Kacheln
+    info = state.cached_info(inst.symbol)
+    left, right = st.columns([5, 2])
+    with left, st.container(border=True):
+        st.markdown("## Wertentwicklung")
+        per = st.pills("Zeitraum", ["1 J.", "3 J.", "5 J.", "10 J.", "15 J.", "20 J.", "Max"], default="10 J.", key="start_per", label_visibility="collapsed")
+        yrs = {"1 J.": 1, "3 J.": 3, "5 J.": 5, "10 J.": 10, "15 J.": 15, "20 J.": 20}.get(per)
+        ok, msg = R.completeness_for_period(ser.total, yrs)
+        t = R.period_slice(ser.total, yrs)
+        p_ = R.period_slice(ser.price, yrs)
+        fig = charts.price_chart({f"Gesamtrendite ({ser.currency})": t, "Kurs ohne Dividenden": p_}, "", log=False, height=380,
+                                 dividends=ser.prices.df["Dividends"].loc[t.index[0]:], splits=ser.prices.df["Splits"].loc[t.index[0]:])
+        C.plot(fig, "start_price")
+        (st.caption if ok else st.warning)(("✓ " if ok else "⚠ ") + msg)
+    with right, st.container(border=True):
         st.markdown("## Profil")
-        info = state.cached_info(inst.symbol)
         if "_error" in info:
             st.caption("Yahoo-Profil nicht verfügbar: " + info["_error"][:120])
         elif inst.type == "EQUITY":
@@ -101,28 +96,54 @@ def render() -> None:
             st.caption("Details unter «ETF-Analyse».")
         else:
             C.kv({"Typ": inst.type_de, "Börse": inst.exchange, "Erster Handelstag": inst.first_trade or "n/v"})
+    c1, c2, c3 = st.columns([3, 3, 2])
+    with c1, st.container(border=True):
+        st.markdown("## Rendite p.a. nach Zeitraum")
+        C.plot(charts.period_bars(tab), "start_pbars")
+        disp = tab.copy()
+        disp["Rendite"] = disp["Rendite"].map(lambda v: T.fmt_pct(v))
+        disp["p.a."] = disp["p.a."].map(lambda v: T.fmt_pct(v))
+        with st.expander("Tabelle"):
+            st.dataframe(disp, hide_index=True)
+    with c2, st.container(border=True):
+        st.markdown("## Kalenderjahre")
+        try:
+            yr = R.calendar_year_returns(ser.total)
+            C.plot(charts.year_bars(yr, "", 300), "start_ybars")
+        except Exception as e:  # zu kurze Historie
+            st.caption(f"Nicht verfügbar: {e}")
+    with c3, st.container(border=True):
+        st.markdown("## Positive Monate")
+        try:
+            mr = R.monthly_returns(ser.total).dropna()
+            C.plot(charts.donut(float((mr > 0).mean()), f"von {len(mr)} Monaten"), "start_donut")
+        except Exception as e:
+            st.caption(f"Nicht verfügbar: {e}")
     # ------------------------------------------------------------------ Schnell-Simulation
-    st.markdown("## Schnellsimulation (CHF 10'000, Historical Bootstrap, 10 Jahre)")
-    base = C.get_series(inst, ccy) if inst.currency != ccy else ser
-    if base is not None:
-        rf = state.cached_rf(base.currency)["rate"]
-        info = state.cached_info(inst.symbol)
-        prior = S.prior_for(inst, info)
-        sd = {"model": "bootstrap", "n_sims": 10_000, "years": 10, "seed": 42, "return_mode": "shrink", "prior_mean": prior, "prior_sd": 0.03, "rf": rf}
-        key = f"{inst.symbol}|{base.currency}|{base.total.index[-1]}|{len(base.total)}"
-        res, fit = state.cached_mc(key, base.total, sd)
-        if res is None:
-            sd["model"] = "gbm"
-            res, fit = state.cached_mc(key + "g", base.total, sd)
-        if res is None:
-            st.warning(fit.reason)
-        else:
-            sc = mc.scenario_table(res, 10_000)
-            pr = mc.probabilities(res)
-            cols = st.columns(6)
-            for c, (_, r) in zip(cols[:5], sc.iterrows()):
-                c.metric(r["Szenario"], T.fmt_money(r["Endwert"], base.currency), help=f"{r['Perzentil']} Perzentil, CAGR {T.fmt_pct(r['CAGR'])}")
-            cols[5].metric("P(Verlust)", T.fmt_pct(pr["Verlust"]))
-            st.caption(f"{mc.MODELS[res.settings.model]} · {res.assumptions['Rendite-Modus']} · Erwartete Rendite {T.fmt_pct(res.assumptions['Erwartete Rendite p.a. (arithmetisch)'])} p.a. · "
-                       f"Simulation, keine Prognose. Weitere Modelle/Horizonte unter «Monte-Carlo».")
+    sim = st.container(border=True)
+    sim.markdown("## Schnellsimulation (10'000, Historical Bootstrap, 10 Jahre)")
+    with sim:
+        base = C.get_series(inst, ccy) if inst.currency != ccy else ser
+        if base is not None:
+            rf = state.cached_rf(base.currency)["rate"]
+            info = state.cached_info(inst.symbol)
+            prior = S.prior_for(inst, info)
+            sd = {"model": "bootstrap", "n_sims": 10_000, "years": 10, "seed": 42, "return_mode": "shrink", "prior_mean": prior, "prior_sd": 0.03, "rf": rf}
+            key = f"{inst.symbol}|{base.currency}|{base.total.index[-1]}|{len(base.total)}"
+            res, fit = state.cached_mc(key, base.total, sd)
+            if res is None:
+                sd["model"] = "gbm"
+                res, fit = state.cached_mc(key + "g", base.total, sd)
+            if res is None:
+                st.warning(fit.reason)
+            else:
+                sc = mc.scenario_table(res, 10_000)
+                pr = mc.probabilities(res)
+                cols = st.columns(6)
+                for c, (_, r) in zip(cols[:5], sc.iterrows()):
+                    c.metric(r["Szenario"], T.fmt_money(r["Endwert"], base.currency), help=f"{r['Perzentil']} Perzentil, CAGR {T.fmt_pct(r['CAGR'])}")
+                cols[5].metric("P(Verlust)", T.fmt_pct(pr["Verlust"]))
+                C.plot(charts.fan_chart(res, 10_000, base.currency, "", height=340), "start_fan")
+                st.caption(f"{mc.MODELS[res.settings.model]} · {res.assumptions['Rendite-Modus']} · Erwartete Rendite {T.fmt_pct(res.assumptions['Erwartete Rendite p.a. (arithmetisch)'])} p.a. · "
+                           f"Simulation, keine Prognose. Weitere Modelle/Horizonte unter «Monte-Carlo».")
     C.disclaimer()
