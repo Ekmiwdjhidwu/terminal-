@@ -1,0 +1,16 @@
+{
+  "reporting_currency": "CHF",
+  "prior_return": {
+    "EQUITY": 0.07,
+    "ETF": 0.07,
+    "MUTUALFUND": 0.06,
+    "INDEX": 0.07,
+    "BOND": 0.03,
+    "COMMODITY": 0.04,
+    "CRYPTOCURRENCY": 0.08,
+    "OTHER": 0.05
+  },
+  "prior_sd": 0.03,
+  "inflation_default": 0.015,
+  "risk_free_fallback": 0.01
+}
